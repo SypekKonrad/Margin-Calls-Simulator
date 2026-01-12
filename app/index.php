@@ -4,20 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Investment Simulation Platform</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles/style.css">
 </head>
 <body>
-
-    <nav>
-        <div class="container">
-            <div class="logo">InvestSim</div>
-            <div class="links">
-                <a href="#home">Home</a>
-                <a href="#about">About</a>
-                <a href="#login">Login</a>
-            </div>
-        </div>
-    </nav>
+    <?php include 'components/navbar.php'; ?>
 
     <main>
         <div class="content">
