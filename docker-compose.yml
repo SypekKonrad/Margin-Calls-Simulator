@@ -27,7 +27,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     env_file:
-      - ./.env.prod
+      - ./.env.dev
     restart: unless-stopped
 
 volumes:
