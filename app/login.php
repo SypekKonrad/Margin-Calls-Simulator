@@ -47,7 +47,7 @@
 
                     <div class="form-footer">
                         <p>Don't have an account?</p>
-                        <a href="register.php" class="register-link">Create an account</a>
+                        <a href="account/register.php" class="register-link">Create an account</a>
                     </div>
 
                 </form>
