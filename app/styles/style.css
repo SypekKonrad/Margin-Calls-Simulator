@@ -313,7 +313,6 @@ footer p {
     color: #6a9a7a;
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
     nav {
         padding: 1rem;
@@ -431,7 +430,6 @@ footer p {
     }
 }
 
-/* Extra small devices */
 @media (max-width: 320px) {
     main {
         padding: 1.5rem 0.75rem;
