@@ -6,9 +6,9 @@ function isActive($page_name) {
 
 <nav>
     <div class="container">
-        <div class="logo">InvestSim</div>
+        <div class="logo">Margin Calls Simulator</div>
         <div class="links">
-            <a href="" class="<?= isActive('index.php') ?>">Home</a>
+            <a href="/" class="<?= isActive('index.php') ?>">Home</a>
             <a href="/about.php" class="<?= isActive('about.php') ?>">Read Me</a>
             <a href="/login.php" class="<?= isActive('login.php') ?>">Login</a>
         </div>
