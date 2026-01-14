@@ -447,3 +447,20 @@ footer p {
         padding: 1rem;
     }
 }
+
+.alert {
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+.alert-error {
+    background-color: #3a1f1f;
+    border: 1px solid #5a2f2f;
+    color: #ff8080;
+}
+.alert-success {
+    background-color: #1f3a1f;
+    border: 1px solid #2f5a2f;
+    color: #80ff80;
+}
