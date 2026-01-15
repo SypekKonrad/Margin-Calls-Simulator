@@ -6,6 +6,10 @@ if (isset($_SESSION['user_id'])) {
     header('Location: ../app.php');
     exit();
 }
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
+
 
 $error = '';
 $success = '';
@@ -48,7 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (PDOException $e) {
             $error = 'An error occurred. Please try again later.';
+            // debug rejestracji
+            // $error = 'An error occurred: ' . $e->getMessage(); 
+            // error_log('Registration error: ' . $e->getMessage());
         }
+        
     }
 }
 ?>
