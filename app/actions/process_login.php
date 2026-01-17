@@ -1,6 +1,6 @@
 <?php
-error_reporting(0);
-ini_set('display_errors', 0);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 session_start();
 require_once '../config.php';
 
@@ -41,18 +41,19 @@ try {
         $_SESSION['name'] = $user['name'];
         $_SESSION['role'] = $user['role_name'];
         $_SESSION['logged_in'] = true;
-
-        header('Location: ../platform/dashboard.php');
+        if ($user['role_name'] === 'admin') {
+            header('Location: ../admin/panel.php');
+        } else {
+            header('Location: ../platform/dashboard.php');
+        }
         exit();
     } else {
         $_SESSION['error'] = 'Invalid email or password.';
         header('Location: ../login.php');
         exit();
     }
-
 } catch (PDOException $e) {
     error_log('Login error: ' . $e->getMessage());
-    
     $_SESSION['error'] = 'An error occurred. Please try again later.';
     header('Location: ../login.php');
     exit();
