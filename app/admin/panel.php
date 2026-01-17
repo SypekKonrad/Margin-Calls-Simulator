@@ -95,7 +95,7 @@ try {
 
     <div class="action-buttons">
         <a href="manage-instruments.php" class="btn btn-primary">Manage Instruments</a>
-        <a href="manage-users.php" class="btn btn-secondary">Manage Users</a>
+        <a href="manage_users.php" class="btn btn-secondary">Manage Users</a>
     </div>
 
     <div class="section-card">
