@@ -82,3 +82,14 @@ CREATE TABLE IF NOT EXISTS reports (
     generated_at DATETIME NOT NULL,
     FOREIGN KEY (id_user) REFERENCES users(id_user)
 );
+
+
+INSERT INTO users (id_role, name, email, password_hash, balance, created_at) 
+VALUES (
+    (SELECT id_role FROM roles WHERE name = 'admin'),
+    'Administrator',
+    'admin@admin.com',
+    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 
+    0.00,
+    NOW()
+);
