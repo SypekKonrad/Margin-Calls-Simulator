@@ -94,8 +94,9 @@ try {
     </div>
 
     <div class="action-buttons">
-        <a href="manage-instruments.php" class="btn btn-primary">Manage Instruments</a>
+        <!-- <a href="manage-instruments.php" class="btn btn-primary">Manage Instruments</a> -->
         <a href="manage_users.php" class="btn btn-secondary">Manage Users</a>
+        <a href="../account/change_password.php" class="btn btn-outline">Change Password</a>
     </div>
 
     <div class="section-card">

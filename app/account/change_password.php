@@ -109,7 +109,12 @@ minlength="8"
 <button type="submit" class="submit-btn">Change Password</button>
 
 <div class="form-footer" style="margin-top: 20px; text-align: center;">
-<a href="../platform/dashboard.php" style="color: #667eea;">Back to Dashboard</a>
+<!-- <a href="../platform/dashboard.php" style="color: #667eea;">Back to Dashboard</a> -->
+ <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+        <a href="../admin/panel.php" style="color: #667eea;">Back to Admin Panel</a>
+    <?php else: ?>
+        <a href="../platform/dashboard.php" style="color: #667eea;">Back to Dashboard</a>
+    <?php endif; ?>
 </div>
 </form>
 </div>
