@@ -21,7 +21,7 @@
                 in a risk-free setting.
             </p>
 
-            <a href="app.php" class="cta">Enter App</a>
+            <a href="platform/dashboard.php" class="cta">Enter App</a>
 
             <section class="features">
                 <h2>Platform Features</h2>
