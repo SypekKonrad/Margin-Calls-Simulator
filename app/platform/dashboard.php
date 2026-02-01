@@ -111,7 +111,7 @@ $total_value = $balance + $total_portfolio_value;
 
     <div class="action-buttons">
         <a href="trade.php" class="btn btn-primary">Start Trading</a>
-        <a href="market.php" class="btn btn-secondary">View Market</a>
+        <!-- <a href="market.php" class="btn btn-secondary">View Market</a> -->
         <a href="portfolio.php" class="btn btn-outline">My Portfolio</a>
         <a href="history.php" class="btn btn-outline">Transaction History</a>
         <a href="../account/change_password.php" class="btn btn-outline">Change Password</a>
