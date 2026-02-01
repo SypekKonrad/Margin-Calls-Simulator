@@ -25,7 +25,7 @@ if (empty($symbol)) {
     exit();
 }
 
-// Fetch user balance
+// user balance
 try {
     $stmt = $pdo->prepare("SELECT balance FROM users WHERE id_user = ?");
     $stmt->execute([$_SESSION['user_id']]);
@@ -35,11 +35,11 @@ try {
     error_log('Balance fetch error: ' . $e->getMessage());
 }
 
-// Fetch instrument quote and 30-day history
+// fetch instrument and 30d history
 function fetchYahooData($symbol) {
     $symbol = strtoupper(trim($symbol));
     
-    // Get 30 days of data
+    // days num of data
     $period1 = strtotime('-30 days');
     $period2 = time();
     
@@ -86,7 +86,7 @@ function fetchYahooData($symbol) {
         $type = 'etf';
     }
     
-    // Prepare historical data for chart
+    
     $history = [];
     if (!empty($timestamps) && !empty($quotes['close'])) {
         foreach ($timestamps as $i => $timestamp) {
@@ -110,17 +110,15 @@ function fetchYahooData($symbol) {
     ];
 }
 
-// Fetch instrument data
+// data fetch of instrument
 $instrument_data = fetchYahooData($symbol);
 
 if (!$instrument_data) {
     $error = "Unable to fetch data for symbol: {$symbol}";
 }
 
-// Check if user owns this instrument
 if ($instrument_data) {
     try {
-        // Check in instruments table first
         $stmt = $pdo->prepare("SELECT id_instr FROM instruments WHERE symbol = ?");
         $stmt->execute([$instrument_data['symbol']]);
         $instr = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -136,9 +134,9 @@ if ($instrument_data) {
     }
 }
 
-// Handle Buy/Sell
+// buy/sell
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
-    $action = $_POST['trade_action']; // 'buy' or 'sell'
+    $action = $_POST['trade_action']; 
     $quantity = floatval($_POST['quantity'] ?? 0);
     
     if ($quantity <= 0) {
@@ -146,19 +144,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
     } elseif (!$instrument_data) {
         $error = 'Invalid instrument.';
     } else {
-        // ROUND to 2 decimal places for monetary value - THIS IS THE KEY FIX
+        // decimal round
         $total_cost = round($quantity * $instrument_data['price'], 2);
         
         try {
             $pdo->beginTransaction();
             
-            // Get or create instrument
             $stmt = $pdo->prepare("SELECT id_instr FROM instruments WHERE symbol = ?");
             $stmt->execute([$instrument_data['symbol']]);
             $instr = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if (!$instr) {
-                // Create new instrument
                 $stmt = $pdo->prepare("INSERT INTO instruments (symbol, name, type, current_price) VALUES (?, ?, ?, ?)");
                 $stmt->execute([
                     $instrument_data['symbol'],
@@ -169,41 +165,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
                 $instrument_id = $pdo->lastInsertId();
             } else {
                 $instrument_id = $instr['id_instr'];
-                // Update price
                 $stmt = $pdo->prepare("UPDATE instruments SET current_price = ? WHERE id_instr = ?");
                 $stmt->execute([$instrument_data['price'], $instrument_id]);
             }
             
             if ($action === 'buy') {
-                // Check balance
                 if ($user_balance < $total_cost) {
                     throw new Exception('Insufficient balance.');
                 }
                 
-                // Deduct balance - using rounded $total_cost
                 $stmt = $pdo->prepare("UPDATE users SET balance = balance - ? WHERE id_user = ?");
                 $stmt->execute([$total_cost, $_SESSION['user_id']]);
                 
-                // Update or create portfolio entry
                 $stmt = $pdo->prepare("SELECT * FROM portfolio WHERE id_user = ? AND id_instr = ?");
                 $stmt->execute([$_SESSION['user_id'], $instrument_id]);
                 $portfolio = $stmt->fetch(PDO::FETCH_ASSOC);
                 
                 if ($portfolio) {
-                    // Update existing - use full precision for avg_price calculation
                     $new_quantity = $portfolio['quantity'] + $quantity;
                     $new_avg_price = (($portfolio['quantity'] * $portfolio['avg_price']) + ($quantity * $instrument_data['price'])) / $new_quantity;
                     
                     $stmt = $pdo->prepare("UPDATE portfolio SET quantity = ?, avg_price = ? WHERE id_portfolio = ?");
                     $stmt->execute([$new_quantity, $new_avg_price, $portfolio['id_portfolio']]);
                 } else {
-                    // Create new
                     $stmt = $pdo->prepare("INSERT INTO portfolio (id_user, id_instr, quantity, avg_price) VALUES (?, ?, ?, ?)");
                     $stmt->execute([$_SESSION['user_id'], $instrument_id, $quantity, $instrument_data['price']]);
                 }
                 
             } else { // sell
-                // Check if user has enough quantity
                 $stmt = $pdo->prepare("SELECT * FROM portfolio WHERE id_user = ? AND id_instr = ?");
                 $stmt->execute([$_SESSION['user_id'], $instrument_id]);
                 $portfolio = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -212,28 +201,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
                     throw new Exception('Insufficient holdings to sell.');
                 }
                 
-                // Add to balance - using rounded $total_cost
                 $stmt = $pdo->prepare("UPDATE users SET balance = balance + ? WHERE id_user = ?");
                 $stmt->execute([$total_cost, $_SESSION['user_id']]);
                 
-                // Update portfolio
                 $new_quantity = $portfolio['quantity'] - $quantity;
                 if ($new_quantity > 0) {
                     $stmt = $pdo->prepare("UPDATE portfolio SET quantity = ? WHERE id_portfolio = ?");
                     $stmt->execute([$new_quantity, $portfolio['id_portfolio']]);
                 } else {
-                    // Remove from portfolio if quantity is 0
                     $stmt = $pdo->prepare("DELETE FROM portfolio WHERE id_portfolio = ?");
                     $stmt->execute([$portfolio['id_portfolio']]);
                 }
             }
             
-            // Create order
             $stmt = $pdo->prepare("INSERT INTO orders (id_user, id_instr, type, quantity, status, created_at) VALUES (?, ?, ?, ?, 'completed', NOW())");
             $stmt->execute([$_SESSION['user_id'], $instrument_id, $action, $quantity]);
             $order_id = $pdo->lastInsertId();
             
-            // Create transaction - $total_cost is already rounded to 2 decimals
             $stmt = $pdo->prepare("INSERT INTO transactions (id_order, id_user, id_instr, type, quantity, price, total_value, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())");
             $stmt->execute([$order_id, $_SESSION['user_id'], $instrument_id, $action, $quantity, $instrument_data['price'], $total_cost]);
             
@@ -241,7 +225,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
             
             $success = ucfirst($action) . ' order completed! ' . $quantity . ' shares at ' . $instrument_data['currency'] . ' ' . number_format($instrument_data['price'], 2);
             
-            // Refresh balance and holding
             $stmt = $pdo->prepare("SELECT balance FROM users WHERE id_user = ?");
             $stmt->execute([$_SESSION['user_id']]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -266,325 +249,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
 <title><?php echo htmlspecialchars($instrument_data['symbol'] ?? 'Instrument'); ?> - Trade</title>
 <link rel="stylesheet" href="<?php echo STYLES_PATH; ?>style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-.instrument-page {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 20px;
-}
 
-.back-link {
-    display: inline-block;
-    color: #667eea;
-    text-decoration: none;
-    margin-bottom: 20px;
-    font-weight: 600;
-}
-
-.back-link:hover {
-    text-decoration: underline;
-}
-
-.instrument-header {
-    background: white;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    margin-bottom: 30px;
-}
-
-.instrument-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.title-left h1 {
-    margin: 0 0 5px 0;
-    font-size: 32px;
-    color: #111827;
-}
-
-.title-left p {
-    margin: 0;
-    color: #6b7280;
-    font-size: 16px;
-}
-
-.current-price {
-    text-align: right;
-}
-
-.price-large {
-    font-size: 36px;
-    font-weight: 700;
-    color: #10b981;
-    margin: 0;
-}
-
-.price-currency {
-    color: #6b7280;
-    font-size: 14px;
-}
-
-.instrument-meta {
-    display: flex;
-    gap: 20px;
-    margin-top: 15px;
-    padding-top: 15px;
-    border-top: 1px solid #e5e7eb;
-}
-
-.meta-item {
-    font-size: 14px;
-}
-
-.meta-label {
-    color: #6b7280;
-    margin-right: 8px;
-}
-
-.meta-value {
-    color: #111827;
-    font-weight: 600;
-}
-
-.content-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 30px;
-    margin-bottom: 30px;
-}
-
-.chart-section {
-    background: white;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.chart-section h2 {
-    margin: 0 0 20px 0;
-    font-size: 20px;
-    color: #111827;
-}
-
-#priceChart {
-    max-height: 400px;
-}
-
-.trade-section {
-    background: white;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.trade-section h2 {
-    margin: 0 0 20px 0;
-    font-size: 20px;
-    color: #111827;
-}
-
-.balance-display {
-    background: #f9fafb;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.balance-label {
-    font-size: 13px;
-    color: #6b7280;
-    margin-bottom: 5px;
-}
-
-.balance-value {
-    font-size: 24px;
-    font-weight: 700;
-    color: #111827;
-}
-
-.holding-display {
-    background: #eff6ff;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.holding-label {
-    font-size: 13px;
-    color: #1e40af;
-    margin-bottom: 5px;
-}
-
-.holding-value {
-    font-size: 18px;
-    font-weight: 700;
-    color: #1e40af;
-}
-
-.trade-toggle {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.toggle-btn {
-    flex: 1;
-    padding: 12px;
-    border: 2px solid #e5e7eb;
-    background: white;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s;
-}
-
-.toggle-btn.active-buy {
-    background: #10b981;
-    color: white;
-    border-color: #10b981;
-}
-
-.toggle-btn.active-sell {
-    background: #ef4444;
-    color: white;
-    border-color: #ef4444;
-}
-
-.form-group {
-    margin-bottom: 20px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
-    color: #374151;
-}
-
-.form-group input {
-    width: 100%;
-    padding: 12px;
-    border: 2px solid #e5e7eb;
-    border-radius: 8px;
-    font-size: 16px;
-}
-
-.form-group input:focus {
-    outline: none;
-    border-color: #667eea;
-}
-
-.total-display {
-    background: #f9fafb;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.total-label {
-    font-size: 14px;
-    color: #6b7280;
-    margin-bottom: 5px;
-}
-
-.total-value {
-    font-size: 24px;
-    font-weight: 700;
-    color: #111827;
-}
-
-.submit-btn {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s;
-}
-
-.submit-btn-buy {
-    background: #10b981;
-    color: white;
-}
-
-.submit-btn-buy:hover {
-    background: #059669;
-}
-
-.submit-btn-sell {
-    background: #ef4444;
-    color: white;
-}
-
-.submit-btn-sell:hover {
-    background: #dc2626;
-}
-
-.alert {
-    padding: 14px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.alert-error {
-    background: #fee2e2;
-    color: #991b1b;
-    border-left: 4px solid #dc2626;
-}
-
-.alert-success {
-    background: #d1fae5;
-    color: #065f46;
-    border-left: 4px solid #10b981;
-}
-
-.badge {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-}
-
-.badge-stock {
-    background: #dbeafe;
-    color: #1e40af;
-}
-
-.badge-etf {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.badge-crypto {
-    background: #e0e7ff;
-    color: #3730a3;
-}
-
-@media (max-width: 968px) {
-    .content-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .instrument-title {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
-    .current-price {
-        text-align: left;
-        margin-top: 15px;
-    }
-}
-</style>
 </head>
 <body>
 <?php include COMPONENTS_PATH . 'navbar.php'; ?>
@@ -695,12 +360,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trade_action'])) {
 <?php include COMPONENTS_PATH . 'footer.php'; ?>
 
 <script>
-// Chart data
 const chartData = <?php echo json_encode($instrument_data['history'] ?? []); ?>;
 const currentPrice = <?php echo $instrument_data['price'] ?? 0; ?>;
 const currency = '<?php echo $instrument_data['currency'] ?? 'USD'; ?>';
 
-// Create chart
 const ctx = document.getElementById('priceChart').getContext('2d');
 const chart = new Chart(ctx, {
     type: 'line',
@@ -769,7 +432,6 @@ function setTradeType(type) {
     calculateTotal();
 }
 
-// Calculate total cost
 function calculateTotal() {
     const quantity = parseFloat(document.getElementById('quantity').value) || 0;
     const total = quantity * currentPrice;
