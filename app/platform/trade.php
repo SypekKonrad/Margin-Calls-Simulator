@@ -2,13 +2,11 @@
 session_start();
 require_once '../config.php';
 
-// Check if user is logged in
 if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     header('Location: ../login.php');
     exit();
 }
 
-// Check if user is not admin
 if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
     header('Location: ../admin/panel.php');
     exit();
@@ -18,7 +16,6 @@ $search_results = [];
 $error = '';
 $search_query = '';
 
-// Yahoo Finance API function
 function fetchYahooQuote($symbol) {
     $symbol = strtoupper(trim($symbol));
     $url = "https://query1.finance.yahoo.com/v8/finance/chart/" . urlencode($symbol);
@@ -47,17 +44,14 @@ function fetchYahooQuote($symbol) {
     $result = $data['chart']['result'][0];
     $meta = $result['meta'];
     
-    // Get price - try multiple fields
     $price = $meta['regularMarketPrice'] ?? $meta['previousClose'] ?? 0;
     
-    // If price is still 0, try from indicators
     if ($price == 0 && isset($result['indicators']['quote'][0]['close'])) {
         $closes = array_filter($result['indicators']['quote'][0]['close']);
         $price = !empty($closes) ? end($closes) : 0;
     }
     
-    // Determine instrument type
-    $type = 'stock'; // default
+    $type = 'stock'; 
     if (strpos($symbol, '-USD') !== false || strpos($symbol, 'BTC') !== false || strpos($symbol, 'ETH') !== false) {
         $type = 'crypto';
     } elseif (strpos($meta['instrumentType'] ?? '', 'ETF') !== false) {
@@ -76,7 +70,7 @@ function fetchYahooQuote($symbol) {
     ];
 }
 
-// Handle search
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['search'])) {
     $search_query = trim($_POST['symbol']);
     
