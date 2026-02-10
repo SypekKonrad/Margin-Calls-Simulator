@@ -1734,3 +1734,121 @@ footer p {
     color: #6b7280;
     margin-bottom: 20px;
 }
+
+.history-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.page-header {
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    margin: 0 0 10px 0;
+    font-size: 32px;
+    color: #111827;
+}
+
+.page-header p {
+    margin: 0;
+    color: #111827;
+}
+
+.transactions-list {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.transaction-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.transaction-item:last-child {
+    border-bottom: none;
+}
+
+.transaction-info {
+    flex: 1;
+}
+
+.transaction-symbol {
+    font-weight: 700;
+    color: #111827;
+    font-size: 16px;
+    margin-bottom: 5px;
+}
+
+.transaction-details {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.transaction-type {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-right: 10px;
+}
+
+.transaction-type.buy {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.transaction-type.sell {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.transaction-value {
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.transaction-value.positive {
+    color: #10b981;
+}
+
+.transaction-value.negative {
+    color: #ef4444;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.empty-state p {
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-primary {
+    background: #667eea;
+    color: white;
+}
